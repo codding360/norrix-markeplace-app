@@ -1,5 +1,5 @@
 import { Tabs } from "expo-router";
-import { Home, Search, Plus, User } from "lucide-react-native";
+import { Home, Search, ShoppingCart, User } from "lucide-react-native";
 import React from "react";
 import { useAuth } from '@clerk/clerk-expo';
 import { Redirect } from 'expo-router';
@@ -31,22 +31,22 @@ export default function TabLayout() {
       <Tabs.Screen
         name="feed"
         options={{
-          title: "Feed",
+          title: "Feeds",
           tabBarIcon: ({ color, size }) => <Home color={color} size={size} />,
         }}
       />
       <Tabs.Screen
         name="explore"
         options={{
-          title: "Explore",
+          title: "Discovery",
           tabBarIcon: ({ color, size }) => <Search color={color} size={size} />,
         }}
       />
       <Tabs.Screen
-        name="create"
+        name="cart"
         options={{
-          title: "Create",
-          tabBarIcon: ({ color, size }) => <Plus color={color} size={size} />,
+          title: "Cart",
+          tabBarIcon: ({ color, size }) => <ShoppingCart color={color} size={size} />,
         }}
       />
       <Tabs.Screen

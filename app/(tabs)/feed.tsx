@@ -1,297 +1,304 @@
 import React from 'react';
-import { View, Text, ScrollView, StyleSheet, TouchableOpacity, Image } from 'react-native';
-import { Heart, MessageCircle, Share, MoreHorizontal } from 'lucide-react-native';
+import { View, Text, ScrollView, TouchableOpacity, Image, RefreshControl } from 'react-native';
+import { Heart, ShoppingCart, Star, TrendingUp, Clock, Tag } from 'lucide-react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { useQuery } from '@tanstack/react-query';
-import { db } from '@/lib/supabase';
-import { Post } from '@/types/database';
+import { Card, CardContent, Badge } from '@/components/ui';
+import { formatPrice } from '@/lib/utils';
 
-interface PostCardProps {
-  post: Post;
+interface Product {
+  id: string;
+  name: string;
+  price: number;
+  originalPrice?: number;
+  image: string;
+  rating: number;
+  reviews: number;
+  category: string;
+  seller: string;
+  isNew?: boolean;
+  isTrending?: boolean;
+  discount?: number;
+  likes: number;
+  isLiked?: boolean;
 }
 
-function PostCard({ post }: PostCardProps) {
-  const [isLiked, setIsLiked] = React.useState<boolean>(post.is_liked || false);
-  const [likesCount, setLikesCount] = React.useState<number>(post.likes_count);
+interface ProductCardProps {
+  product: Product;
+  onPress: () => void;
+}
+
+function ProductCard({ product, onPress }: ProductCardProps) {
+  const [isLiked, setIsLiked] = React.useState<boolean>(product.isLiked || false);
+  const [likesCount, setLikesCount] = React.useState<number>(product.likes);
 
   const handleLike = async () => {
-    try {
-      const newLikedState = !isLiked;
-      setIsLiked(newLikedState);
-      setLikesCount(prev => newLikedState ? prev + 1 : prev - 1);
-    } catch (error) {
-      console.error('Error toggling like:', error);
-      setIsLiked(!isLiked);
-      setLikesCount(post.likes_count);
-    }
+    const newLikedState = !isLiked;
+    setIsLiked(newLikedState);
+    setLikesCount(prev => newLikedState ? prev + 1 : prev - 1);
+  };
+
+  const handleAddToCart = () => {
+    console.log('Add to cart:', product.id);
   };
 
   return (
-    <View style={styles.postCard}>
-      <View style={styles.postHeader}>
-        <View style={styles.userInfo}>
-          <Image 
-            source={{ uri: post.user?.avatar_url || 'https://via.placeholder.com/40' }}
-            style={styles.avatar}
-          />
-          <View>
-            <Text style={styles.username}>{post.user?.username || 'Unknown'}</Text>
-            <Text style={styles.timestamp}>
-              {new Date(post.created_at).toLocaleDateString()}
-            </Text>
-          </View>
-        </View>
-        <TouchableOpacity>
-          <MoreHorizontal color="#6b7280" size={20} />
-        </TouchableOpacity>
-      </View>
-
-      <Text style={styles.postContent}>{post.content}</Text>
-      
-      {post.image_url && (
-        <Image 
-          source={{ uri: post.image_url }}
-          style={styles.postImage}
-          resizeMode="cover"
-        />
-      )}
-
-      <View style={styles.actions}>
-        <View style={styles.leftActions}>
-          <TouchableOpacity 
-            style={styles.actionButton}
-            onPress={handleLike}
-          >
-            <Heart 
-              color={isLiked ? '#ef4444' : '#6b7280'} 
-              size={20} 
-              fill={isLiked ? '#ef4444' : 'none'}
+    <TouchableOpacity onPress={onPress} className="mb-4">
+      <Card variant="elevated">
+        <CardContent className="p-0">
+          <View className="relative">
+            <Image 
+              source={{ uri: product.image }}
+              className="w-full h-48 rounded-t-lg bg-gray-200"
+              resizeMode="cover"
             />
-            <Text style={[styles.actionText, isLiked && styles.likedText]}>
-              {likesCount}
-            </Text>
-          </TouchableOpacity>
+            
+            {/* Badges */}
+            <View className="absolute top-3 left-3 flex-row">
+              {product.isNew && (
+                <Badge variant="success" size="sm" className="mr-2">
+                  <Text>New</Text>
+                </Badge>
+              )}
+              {product.isTrending && (
+                <Badge variant="info" size="sm">
+                  <Text>Trending</Text>
+                </Badge>
+              )}
+              {product.discount && (
+                <Badge variant="error" size="sm" className="ml-2">
+                  <Text>-{product.discount}%</Text>
+                </Badge>
+              )}
+            </View>
+            
+            {/* Like Button */}
+            <TouchableOpacity 
+              onPress={handleLike}
+              className="absolute top-3 right-3 w-8 h-8 bg-white/90 rounded-full items-center justify-center"
+            >
+              <Heart 
+                size={16} 
+                color={isLiked ? '#EF4444' : '#6B7280'} 
+                fill={isLiked ? '#EF4444' : 'none'}
+              />
+            </TouchableOpacity>
+          </View>
           
-          <TouchableOpacity style={styles.actionButton}>
-            <MessageCircle color="#6b7280" size={20} />
-            <Text style={styles.actionText}>{post.comments_count}</Text>
-          </TouchableOpacity>
-        </View>
-        
-        <TouchableOpacity>
-          <Share color="#6b7280" size={20} />
-        </TouchableOpacity>
-      </View>
-    </View>
+          <View className="p-4">
+            {/* Category & Seller */}
+            <View className="flex-row items-center justify-between mb-2">
+              <Text className="text-xs text-primary-600 font-medium">
+                {product.category}
+              </Text>
+              <Text className="text-xs text-gray-500">
+                by {product.seller}
+              </Text>
+            </View>
+            
+            {/* Product Name */}
+            <Text className="text-lg font-semibold text-gray-900 mb-2" numberOfLines={2}>
+              {product.name}
+            </Text>
+            
+            {/* Rating */}
+            <View className="flex-row items-center mb-3">
+              <Star size={14} color="#F59E0B" fill="#F59E0B" />
+              <Text className="text-sm text-gray-600 ml-1">
+                {product.rating} ({product.reviews} reviews)
+              </Text>
+            </View>
+            
+            {/* Price */}
+            <View className="flex-row items-center justify-between mb-3">
+              <View className="flex-row items-center">
+                <Text className="text-xl font-bold text-primary-600">
+                  {formatPrice(product.price)}
+                </Text>
+                {product.originalPrice && (
+                  <Text className="text-sm text-gray-500 line-through ml-2">
+                    {formatPrice(product.originalPrice)}
+                  </Text>
+                )}
+              </View>
+            </View>
+            
+            {/* Actions */}
+            <View className="flex-row items-center justify-between">
+              <View className="flex-row items-center">
+                <Heart size={16} color={isLiked ? '#EF4444' : '#6B7280'} />
+                <Text className="text-sm text-gray-600 ml-1">
+                  {likesCount}
+                </Text>
+              </View>
+              
+              <TouchableOpacity 
+                onPress={handleAddToCart}
+                className="bg-primary-600 px-4 py-2 rounded-lg flex-row items-center"
+              >
+                <ShoppingCart size={16} color="white" />
+                <Text className="text-white font-semibold ml-2">Add to Cart</Text>
+              </TouchableOpacity>
+            </View>
+          </View>
+        </CardContent>
+      </Card>
+    </TouchableOpacity>
   );
 }
 
 export default function FeedScreen() {
   const insets = useSafeAreaInsets();
-  const { data: posts, isLoading, error } = useQuery({
-    queryKey: ['posts'],
-    queryFn: () => db.getPosts(),
-  });
+  const [refreshing, setRefreshing] = React.useState(false);
 
-  const mockPosts: Post[] = [
+  const mockProducts: Product[] = [
     {
       id: '1',
-      user_id: '1',
-      content: 'Just captured this amazing sunset! 🌅 Nature never fails to amaze me.',
-      image_url: 'https://images.unsplash.com/photo-1506905925346-21bda4d32df4?w=400&h=400&fit=crop',
-      likes_count: 24,
-      comments_count: 5,
-      created_at: new Date().toISOString(),
-      updated_at: new Date().toISOString(),
-      user: {
-        id: '1',
-        email: 'john@example.com',
-        username: 'john_doe',
-        full_name: 'John Doe',
-        avatar_url: 'https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?w=40&h=40&fit=crop&crop=face',
-        followers_count: 150,
-        following_count: 89,
-        posts_count: 12,
-        created_at: new Date().toISOString(),
-        updated_at: new Date().toISOString(),
-      },
-      is_liked: false,
+      name: 'Wireless Bluetooth Headphones with Noise Cancellation',
+      price: 79.99,
+      originalPrice: 99.99,
+      image: 'https://images.unsplash.com/photo-1505740420928-5e560c06d30e?w=400&h=300&fit=crop',
+      rating: 4.5,
+      reviews: 128,
+      category: 'Electronics',
+      seller: 'TechStore',
+      isNew: true,
+      isTrending: true,
+      discount: 20,
+      likes: 45,
+      isLiked: false,
     },
     {
       id: '2',
-      user_id: '2',
-      content: 'Coffee and code - the perfect combination for a productive morning!',
-      image_url: 'https://images.unsplash.com/photo-1461749280684-dccba630e2f6?w=400&h=400&fit=crop',
-      likes_count: 18,
-      comments_count: 3,
-      created_at: new Date(Date.now() - 3600000).toISOString(),
-      updated_at: new Date(Date.now() - 3600000).toISOString(),
-      user: {
-        id: '2',
-        email: 'sarah@example.com',
-        username: 'sarah_dev',
-        full_name: 'Sarah Johnson',
-        avatar_url: 'https://images.unsplash.com/photo-1494790108755-2616b612b786?w=40&h=40&fit=crop&crop=face',
-        followers_count: 203,
-        following_count: 156,
-        posts_count: 28,
-        created_at: new Date().toISOString(),
-        updated_at: new Date().toISOString(),
-      },
-      is_liked: true,
+      name: 'Premium Organic Cotton T-Shirt',
+      price: 24.99,
+      image: 'https://images.unsplash.com/photo-1521572163474-6864f9cf17ab?w=400&h=300&fit=crop',
+      rating: 4.3,
+      reviews: 89,
+      category: 'Fashion',
+      seller: 'EcoFashion',
+      isNew: false,
+      isTrending: false,
+      likes: 32,
+      isLiked: true,
+    },
+    {
+      id: '3',
+      name: 'Smart Water Bottle with Temperature Display',
+      price: 45.00,
+      image: 'https://images.unsplash.com/photo-1602143407151-7111542de6e8?w=400&h=300&fit=crop',
+      rating: 4.7,
+      reviews: 203,
+      category: 'Sports & Outdoors',
+      seller: 'HealthTech',
+      isNew: false,
+      isTrending: true,
+      likes: 67,
+      isLiked: false,
+    },
+    {
+      id: '4',
+      name: 'Mechanical Gaming Keyboard RGB Backlit',
+      price: 129.99,
+      originalPrice: 159.99,
+      image: 'https://images.unsplash.com/photo-1541140532154-b024d705b90a?w=400&h=300&fit=crop',
+      rating: 4.8,
+      reviews: 156,
+      category: 'Gaming',
+      seller: 'GameGear',
+      isNew: true,
+      isTrending: false,
+      discount: 19,
+      likes: 89,
+      isLiked: false,
+    },
+    {
+      id: '5',
+      name: 'Minimalist LED Desk Lamp with Wireless Charging',
+      price: 89.99,
+      image: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=400&h=300&fit=crop',
+      rating: 4.4,
+      reviews: 67,
+      category: 'Home & Garden',
+      seller: 'ModernHome',
+      isNew: false,
+      isTrending: false,
+      likes: 23,
+      isLiked: false,
     },
   ];
 
-  const displayPosts = posts || mockPosts;
+  const onRefresh = React.useCallback(() => {
+    setRefreshing(true);
+    setTimeout(() => {
+      setRefreshing(false);
+    }, 2000);
+  }, []);
 
-  if (isLoading) {
-    return (
-      <View style={styles.container}>
-        <View style={styles.loadingContainer}>
-          <Text style={styles.loadingText}>Loading feed...</Text>
-        </View>
-      </View>
-    );
-  }
-
-  if (error) {
-    return (
-      <View style={styles.container}>
-        <View style={styles.errorContainer}>
-          <Text style={styles.errorText}>Error loading feed</Text>
-          <Text style={styles.errorSubtext}>Please try again later</Text>
-        </View>
-      </View>
-    );
-  }
+  const handleProductPress = (productId: string) => {
+    console.log('Navigate to product:', productId);
+  };
 
   return (
-    <View style={styles.container}>
-      <View style={[styles.header, { paddingTop: insets.top + 12 }]}>
-        <Text style={styles.headerTitle}>Wildbress</Text>
+    <View className="flex-1 bg-gray-50">
+      {/* Header */}
+      <View className="bg-white border-b border-gray-200 px-4 pb-4" style={{ paddingTop: insets.top + 16 }}>
+        <View className="flex-row items-center justify-between mb-4">
+          <Text className="text-2xl font-bold text-gray-900">Marketplace</Text>
+          <View className="flex-row items-center">
+            <TrendingUp size={20} color="#0EA5E9" />
+            <Text className="text-sm text-primary-600 ml-1 font-medium">Trending Now</Text>
+          </View>
+        </View>
+        
+        {/* Quick Stats */}
+        <View className="flex-row justify-between">
+          <View className="items-center">
+            <Text className="text-lg font-bold text-gray-900">2.5K+</Text>
+            <Text className="text-xs text-gray-600">Products</Text>
+          </View>
+          <View className="items-center">
+            <Text className="text-lg font-bold text-gray-900">150+</Text>
+            <Text className="text-xs text-gray-600">Sellers</Text>
+          </View>
+          <View className="items-center">
+            <Text className="text-lg font-bold text-gray-900">4.8★</Text>
+            <Text className="text-xs text-gray-600">Rating</Text>
+          </View>
+          <View className="items-center">
+            <Text className="text-lg font-bold text-gray-900">24/7</Text>
+            <Text className="text-xs text-gray-600">Support</Text>
+          </View>
+        </View>
       </View>
 
       <ScrollView 
-        style={styles.feed}
+        className="flex-1 px-4"
         showsVerticalScrollIndicator={false}
+        refreshControl={
+          <RefreshControl refreshing={refreshing} onRefresh={onRefresh} />
+        }
       >
-        {displayPosts.map((post) => (
-          <PostCard key={post.id} post={post} />
-        ))}
+        {/* Featured Section */}
+        <View className="py-4">
+          <View className="flex-row items-center mb-4">
+            <Tag size={18} color="#0EA5E9" />
+            <Text className="text-lg font-semibold text-gray-900 ml-2">Featured Products</Text>
+            <View className="flex-row items-center ml-auto">
+              <Clock size={14} color="#6B7280" />
+              <Text className="text-xs text-gray-600 ml-1">Updated 2h ago</Text>
+            </View>
+          </View>
+          
+          {mockProducts.map((product) => (
+            <ProductCard 
+              key={product.id} 
+              product={product} 
+              onPress={() => handleProductPress(product.id)} 
+            />
+          ))}
+        </View>
       </ScrollView>
     </View>
   );
 }
 
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: '#f9fafb',
-  },
-  header: {
-    backgroundColor: '#ffffff',
-    paddingHorizontal: 16,
-    paddingVertical: 12,
-    borderBottomWidth: 1,
-    borderBottomColor: '#e5e7eb',
-  },
-  headerTitle: {
-    fontSize: 24,
-    fontWeight: 'bold',
-    color: '#111827',
-  },
-  feed: {
-    flex: 1,
-  },
-  postCard: {
-    backgroundColor: '#ffffff',
-    marginBottom: 8,
-    paddingVertical: 16,
-  },
-  postHeader: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    paddingHorizontal: 16,
-    marginBottom: 12,
-  },
-  userInfo: {
-    flexDirection: 'row',
-    alignItems: 'center',
-  },
-  avatar: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    marginRight: 12,
-  },
-  username: {
-    fontSize: 16,
-    fontWeight: '600',
-    color: '#111827',
-  },
-  timestamp: {
-    fontSize: 12,
-    color: '#6b7280',
-    marginTop: 2,
-  },
-  postContent: {
-    fontSize: 16,
-    lineHeight: 24,
-    color: '#374151',
-    paddingHorizontal: 16,
-    marginBottom: 12,
-  },
-  postImage: {
-    width: '100%',
-    height: 300,
-    marginBottom: 12,
-  },
-  actions: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    paddingHorizontal: 16,
-  },
-  leftActions: {
-    flexDirection: 'row',
-    alignItems: 'center',
-  },
-  actionButton: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    marginRight: 24,
-  },
-  actionText: {
-    fontSize: 14,
-    color: '#6b7280',
-    marginLeft: 6,
-  },
-  likedText: {
-    color: '#ef4444',
-  },
-  loadingContainer: {
-    flex: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  loadingText: {
-    fontSize: 16,
-    color: '#6b7280',
-  },
-  errorContainer: {
-    flex: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  errorText: {
-    fontSize: 18,
-    fontWeight: '600',
-    color: '#ef4444',
-    marginBottom: 8,
-  },
-  errorSubtext: {
-    fontSize: 14,
-    color: '#6b7280',
-  },
-});

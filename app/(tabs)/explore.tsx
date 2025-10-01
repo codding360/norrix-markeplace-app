@@ -1,313 +1,295 @@
 import React, { useState } from 'react';
-import { View, Text, ScrollView, StyleSheet, TouchableOpacity, Image, TextInput, FlatList } from 'react-native';
-import { Search, TrendingUp, Hash } from 'lucide-react-native';
+import { View, Text, ScrollView, TouchableOpacity, Image, TextInput, FlatList } from 'react-native';
+import { Search, Grid3X3, Smartphone, Shirt, Home as HomeIcon, Gamepad2, Book, Dumbbell, Car, Palette } from 'lucide-react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { useQuery } from '@tanstack/react-query';
-import { db } from '@/lib/supabase';
-import { Post } from '@/types/database';
+import { Card, CardContent, Input } from '@/components/ui';
+import { formatPrice } from '@/lib/utils';
 
-interface GridPostProps {
-  post: Post;
-  onPress: () => void;
+interface Category {
+  id: string;
+  name: string;
+  icon: React.ReactNode;
+  productCount: number;
+  image: string;
 }
 
-function GridPost({ post, onPress }: GridPostProps) {
+interface Product {
+  id: string;
+  name: string;
+  price: number;
+  image: string;
+  rating: number;
+  reviews: number;
+  category: string;
+}
+
+function CategoryCard({ category, onPress }: { category: Category; onPress: () => void }) {
   return (
-    <TouchableOpacity style={styles.gridItem} onPress={onPress}>
-      <Image 
-        source={{ uri: post.image_url || 'https://via.placeholder.com/150' }}
-        style={styles.gridImage}
-        resizeMode="cover"
-      />
-      <View style={styles.gridOverlay}>
-        <Text style={styles.gridLikes}>{post.likes_count}</Text>
-      </View>
+    <TouchableOpacity onPress={onPress} className="w-32 mr-4">
+      <Card variant="elevated">
+        <CardContent className="p-4 items-center">
+          <View className="w-12 h-12 bg-primary-100 rounded-full items-center justify-center mb-3">
+            {category.icon}
+          </View>
+          <Text className="text-sm font-semibold text-gray-900 text-center mb-1">
+            {category.name}
+          </Text>
+          <Text className="text-xs text-gray-600 text-center">
+            {category.productCount} items
+          </Text>
+        </CardContent>
+      </Card>
     </TouchableOpacity>
   );
 }
 
-interface TrendingTagProps {
-  tag: string;
-  count: number;
-}
-
-function TrendingTag({ tag, count }: TrendingTagProps) {
+function ProductCard({ product, onPress }: { product: Product; onPress: () => void }) {
   return (
-    <TouchableOpacity style={styles.trendingTag}>
-      <Hash color="#0ea5e9" size={16} />
-      <View style={styles.tagInfo}>
-        <Text style={styles.tagName}>{tag}</Text>
-        <Text style={styles.tagCount}>{count} posts</Text>
-      </View>
+    <TouchableOpacity onPress={onPress} className="w-40 mr-4">
+      <Card variant="elevated">
+        <CardContent className="p-0">
+          <Image 
+            source={{ uri: product.image }}
+            className="w-full h-32 rounded-t-lg bg-gray-200"
+            resizeMode="cover"
+          />
+          <View className="p-3">
+            <Text className="text-sm font-semibold text-gray-900 mb-1" numberOfLines={2}>
+              {product.name}
+            </Text>
+            <Text className="text-lg font-bold text-primary-600 mb-1">
+              {formatPrice(product.price)}
+            </Text>
+            <View className="flex-row items-center">
+              <Text className="text-xs text-yellow-600 mr-1">★</Text>
+              <Text className="text-xs text-gray-600">
+                {product.rating} ({product.reviews})
+              </Text>
+            </View>
+          </View>
+        </CardContent>
+      </Card>
     </TouchableOpacity>
   );
 }
 
-export default function ExploreScreen() {
+export default function DiscoveryScreen() {
   const insets = useSafeAreaInsets();
   const [searchQuery, setSearchQuery] = useState<string>('');
-  
-  const { data: posts, isLoading } = useQuery({
-    queryKey: ['explore-posts'],
-    queryFn: () => db.getPosts(50, 0),
-  });
 
-  // Mock data for development
-  const mockPosts: Post[] = [
+  const categories: Category[] = [
     {
       id: '1',
-      user_id: '1',
-      content: 'Beautiful landscape',
-      image_url: 'https://images.unsplash.com/photo-1506905925346-21bda4d32df4?w=150&h=150&fit=crop',
-      likes_count: 45,
-      comments_count: 8,
-      created_at: new Date().toISOString(),
-      updated_at: new Date().toISOString(),
+      name: 'Electronics',
+      icon: <Smartphone size={24} color="#0EA5E9" />,
+      productCount: 1234,
+      image: 'https://images.unsplash.com/photo-1468495244123-6c6c332eeece?w=300&h=200&fit=crop',
     },
     {
       id: '2',
-      user_id: '2',
-      content: 'City vibes',
-      image_url: 'https://images.unsplash.com/photo-1449824913935-59a10b8d2000?w=150&h=150&fit=crop',
-      likes_count: 32,
-      comments_count: 12,
-      created_at: new Date().toISOString(),
-      updated_at: new Date().toISOString(),
+      name: 'Fashion',
+      icon: <Shirt size={24} color="#0EA5E9" />,
+      productCount: 2567,
+      image: 'https://images.unsplash.com/photo-1445205170230-053b83016050?w=300&h=200&fit=crop',
     },
     {
       id: '3',
-      user_id: '3',
-      content: 'Food photography',
-      image_url: 'https://images.unsplash.com/photo-1565299624946-b28f40a0ca4b?w=150&h=150&fit=crop',
-      likes_count: 67,
-      comments_count: 15,
-      created_at: new Date().toISOString(),
-      updated_at: new Date().toISOString(),
+      name: 'Home & Garden',
+      icon: <HomeIcon size={24} color="#0EA5E9" />,
+      productCount: 987,
+      image: 'https://images.unsplash.com/photo-1586023492125-27b2c045efd7?w=300&h=200&fit=crop',
     },
     {
       id: '4',
-      user_id: '4',
-      content: 'Nature walk',
-      image_url: 'https://images.unsplash.com/photo-1441974231531-c6227db76b6e?w=150&h=150&fit=crop',
-      likes_count: 28,
-      comments_count: 6,
-      created_at: new Date().toISOString(),
-      updated_at: new Date().toISOString(),
+      name: 'Gaming',
+      icon: <Gamepad2 size={24} color="#0EA5E9" />,
+      productCount: 456,
+      image: 'https://images.unsplash.com/photo-1493711662062-fa541adb3fc8?w=300&h=200&fit=crop',
     },
     {
       id: '5',
-      user_id: '5',
-      content: 'Art and creativity',
-      image_url: 'https://images.unsplash.com/photo-1513475382585-d06e58bcb0e0?w=150&h=150&fit=crop',
-      likes_count: 89,
-      comments_count: 23,
-      created_at: new Date().toISOString(),
-      updated_at: new Date().toISOString(),
+      name: 'Books',
+      icon: <Book size={24} color="#0EA5E9" />,
+      productCount: 789,
+      image: 'https://images.unsplash.com/photo-1481627834876-b7833e8f5570?w=300&h=200&fit=crop',
     },
     {
       id: '6',
-      user_id: '6',
-      content: 'Travel memories',
-      image_url: 'https://images.unsplash.com/photo-1488646953014-85cb44e25828?w=150&h=150&fit=crop',
-      likes_count: 156,
-      comments_count: 34,
-      created_at: new Date().toISOString(),
-      updated_at: new Date().toISOString(),
+      name: 'Sports',
+      icon: <Dumbbell size={24} color="#0EA5E9" />,
+      productCount: 654,
+      image: 'https://images.unsplash.com/photo-1571019613454-1cb2f99b2d8b?w=300&h=200&fit=crop',
+    },
+    {
+      id: '7',
+      name: 'Automotive',
+      icon: <Car size={24} color="#0EA5E9" />,
+      productCount: 321,
+      image: 'https://images.unsplash.com/photo-1549317661-bd32c8ce0db2?w=300&h=200&fit=crop',
+    },
+    {
+      id: '8',
+      name: 'Art & Crafts',
+      icon: <Palette size={24} color="#0EA5E9" />,
+      productCount: 432,
+      image: 'https://images.unsplash.com/photo-1513475382585-d06e58bcb0e0?w=300&h=200&fit=crop',
     },
   ];
 
-  const trendingTags = [
-    { tag: 'nature', count: 1234 },
-    { tag: 'photography', count: 987 },
-    { tag: 'travel', count: 756 },
-    { tag: 'food', count: 543 },
-    { tag: 'art', count: 432 },
+  const featuredProducts: Product[] = [
+    {
+      id: '1',
+      name: 'Wireless Bluetooth Headphones',
+      price: 79.99,
+      image: 'https://images.unsplash.com/photo-1505740420928-5e560c06d30e?w=300&h=300&fit=crop',
+      rating: 4.5,
+      reviews: 128,
+      category: 'Electronics',
+    },
+    {
+      id: '2',
+      name: 'Premium Cotton T-Shirt',
+      price: 24.99,
+      image: 'https://images.unsplash.com/photo-1521572163474-6864f9cf17ab?w=300&h=300&fit=crop',
+      rating: 4.3,
+      reviews: 89,
+      category: 'Fashion',
+    },
+    {
+      id: '3',
+      name: 'Smart Water Bottle',
+      price: 45.00,
+      image: 'https://images.unsplash.com/photo-1602143407151-7111542de6e8?w=300&h=300&fit=crop',
+      rating: 4.7,
+      reviews: 203,
+      category: 'Sports',
+    },
+    {
+      id: '4',
+      name: 'Mechanical Gaming Keyboard',
+      price: 129.99,
+      image: 'https://images.unsplash.com/photo-1541140532154-b024d705b90a?w=300&h=300&fit=crop',
+      rating: 4.8,
+      reviews: 156,
+      category: 'Gaming',
+    },
+    {
+      id: '5',
+      name: 'Minimalist Desk Lamp',
+      price: 89.99,
+      image: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=300&h=300&fit=crop',
+      rating: 4.4,
+      reviews: 67,
+      category: 'Home & Garden',
+    },
   ];
 
-  const displayPosts = posts || mockPosts;
-
-  const handlePostPress = (postId: string) => {
-    // Navigate to post detail
-    console.log('Navigate to post:', postId);
+  const handleCategoryPress = (categoryId: string) => {
+    console.log('Navigate to category:', categoryId);
   };
 
-  const renderGridPost = ({ item }: { item: Post }) => (
-    <GridPost 
-      post={item} 
-      onPress={() => handlePostPress(item.id)} 
-    />
-  );
+  const handleProductPress = (productId: string) => {
+    console.log('Navigate to product:', productId);
+  };
 
   return (
-    <View style={styles.container}>
+    <View className="flex-1 bg-gray-50">
       {/* Header */}
-      <View style={[styles.header, { paddingTop: insets.top + 12 }]}>
-        <Text style={styles.headerTitle}>Explore</Text>
+      <View className="bg-white border-b border-gray-200 px-4 pb-4" style={{ paddingTop: insets.top + 16 }}>
+        <Text className="text-2xl font-bold text-gray-900 mb-4">Discovery</Text>
         
         {/* Search Bar */}
-        <View style={styles.searchContainer}>
-          <Search color="#6b7280" size={20} style={styles.searchIcon} />
+        <View className="flex-row items-center bg-gray-100 rounded-lg px-3 py-2">
+          <Search size={20} color="#6B7280" />
           <TextInput
-            style={styles.searchInput}
-            placeholder="Search posts, users, tags..."
+            className="flex-1 ml-3 text-base text-gray-900"
+            placeholder="Search products, categories..."
             value={searchQuery}
             onChangeText={setSearchQuery}
-            placeholderTextColor="#9ca3af"
+            placeholderTextColor="#9CA3AF"
           />
         </View>
       </View>
 
-      <ScrollView style={styles.content} showsVerticalScrollIndicator={false}>
-        {/* Trending Section */}
-        <View style={styles.section}>
-          <View style={styles.sectionHeader}>
-            <TrendingUp color="#0ea5e9" size={20} />
-            <Text style={styles.sectionTitle}>Trending</Text>
+      <ScrollView className="flex-1" showsVerticalScrollIndicator={false}>
+        {/* Categories Section */}
+        <View className="py-6">
+          <View className="flex-row items-center px-4 mb-4">
+            <Grid3X3 size={20} color="#0EA5E9" />
+            <Text className="text-lg font-semibold text-gray-900 ml-2">Categories</Text>
           </View>
           
           <ScrollView 
             horizontal 
             showsHorizontalScrollIndicator={false}
-            style={styles.trendingContainer}
+            className="pl-4"
           >
-            {trendingTags.map((item, index) => (
-              <TrendingTag key={index} tag={item.tag} count={item.count} />
+            {categories.map((category) => (
+              <CategoryCard 
+                key={category.id} 
+                category={category} 
+                onPress={() => handleCategoryPress(category.id)} 
+              />
             ))}
           </ScrollView>
         </View>
 
-        {/* Posts Grid */}
-        <View style={styles.section}>
-          <Text style={styles.sectionTitle}>Discover</Text>
+        {/* Featured Products */}
+        <View className="py-6">
+          <Text className="text-lg font-semibold text-gray-900 px-4 mb-4">Featured Products</Text>
           
-          <FlatList
-            data={displayPosts}
-            renderItem={renderGridPost}
-            numColumns={3}
-            scrollEnabled={false}
-            style={styles.grid}
-            columnWrapperStyle={styles.gridRow}
-            ItemSeparatorComponent={() => <View style={styles.gridSeparator} />}
-          />
+          <ScrollView 
+            horizontal 
+            showsHorizontalScrollIndicator={false}
+            className="pl-4"
+          >
+            {featuredProducts.map((product) => (
+              <ProductCard 
+                key={product.id} 
+                product={product} 
+                onPress={() => handleProductPress(product.id)} 
+              />
+            ))}
+          </ScrollView>
+        </View>
+
+        {/* Popular Categories Grid */}
+        <View className="px-4 pb-6">
+          <Text className="text-lg font-semibold text-gray-900 mb-4">Popular Categories</Text>
+          
+          <View className="flex-row flex-wrap justify-between">
+            {categories.slice(0, 6).map((category) => (
+              <TouchableOpacity 
+                key={category.id}
+                onPress={() => handleCategoryPress(category.id)}
+                className="w-[48%] mb-4"
+              >
+                <Card variant="elevated">
+                  <CardContent className="p-0">
+                    <Image 
+                      source={{ uri: category.image }}
+                      className="w-full h-24 rounded-t-lg bg-gray-200"
+                      resizeMode="cover"
+                    />
+                    <View className="p-3">
+                      <View className="flex-row items-center mb-2">
+                        {category.icon}
+                        <Text className="text-sm font-semibold text-gray-900 ml-2">
+                          {category.name}
+                        </Text>
+                      </View>
+                      <Text className="text-xs text-gray-600">
+                        {category.productCount} products
+                      </Text>
+                    </View>
+                  </CardContent>
+                </Card>
+              </TouchableOpacity>
+            ))}
+          </View>
         </View>
       </ScrollView>
     </View>
   );
 }
 
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: '#f9fafb',
-  },
-  header: {
-    backgroundColor: '#ffffff',
-    paddingHorizontal: 16,
-    paddingBottom: 16,
-    borderBottomWidth: 1,
-    borderBottomColor: '#e5e7eb',
-  },
-  headerTitle: {
-    fontSize: 24,
-    fontWeight: 'bold',
-    color: '#111827',
-    marginBottom: 16,
-  },
-  searchContainer: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: '#f3f4f6',
-    borderRadius: 12,
-    paddingHorizontal: 12,
-    paddingVertical: 8,
-  },
-  searchIcon: {
-    marginRight: 8,
-  },
-  searchInput: {
-    flex: 1,
-    fontSize: 16,
-    color: '#374151',
-  },
-  content: {
-    flex: 1,
-  },
-  section: {
-    marginBottom: 24,
-  },
-  sectionHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingHorizontal: 16,
-    marginBottom: 12,
-  },
-  sectionTitle: {
-    fontSize: 18,
-    fontWeight: '600',
-    color: '#111827',
-    marginLeft: 8,
-  },
-  trendingContainer: {
-    paddingLeft: 16,
-  },
-  trendingTag: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: '#ffffff',
-    paddingHorizontal: 16,
-    paddingVertical: 12,
-    borderRadius: 12,
-    marginRight: 12,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.05,
-    shadowRadius: 2,
-    elevation: 1,
-  },
-  tagInfo: {
-    marginLeft: 8,
-  },
-  tagName: {
-    fontSize: 16,
-    fontWeight: '600',
-    color: '#111827',
-  },
-  tagCount: {
-    fontSize: 12,
-    color: '#6b7280',
-    marginTop: 2,
-  },
-  grid: {
-    paddingHorizontal: 16,
-  },
-  gridRow: {
-    justifyContent: 'space-between',
-  },
-  gridItem: {
-    width: '32%',
-    aspectRatio: 1,
-    position: 'relative',
-  },
-  gridImage: {
-    width: '100%',
-    height: '100%',
-    borderRadius: 8,
-  },
-  gridOverlay: {
-    position: 'absolute',
-    bottom: 8,
-    right: 8,
-    backgroundColor: 'rgba(0, 0, 0, 0.7)',
-    paddingHorizontal: 6,
-    paddingVertical: 2,
-    borderRadius: 4,
-  },
-  gridLikes: {
-    color: '#ffffff',
-    fontSize: 12,
-    fontWeight: '600',
-  },
-  gridSeparator: {
-    height: 8,
-  },
-});
